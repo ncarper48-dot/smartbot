@@ -17,11 +17,13 @@ It never forgets — every trade makes it smarter.
 
 import json
 import os
+from pathlib import Path
 from datetime import datetime, timedelta
 from collections import defaultdict
 import numpy as np
 
-BRAIN_FILE = "/home/tradebot/smartbot_brain.json"
+SMARTBOT_HOME = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+BRAIN_FILE = str(SMARTBOT_HOME / "smartbot_brain.json")
 
 
 def _default_brain() -> dict:
@@ -534,7 +536,9 @@ class SmartBotBrain:
 
         return "\n".join(lines)
 
-    def seed_from_history(self, history_file: str = "/home/tradebot/performance_history.json"):
+    def seed_from_history(self, history_file: str = None):
+        if history_file is None:
+            history_file = str(SMARTBOT_HOME / "performance_history.json")
         """Seed the brain from existing trade history."""
         try:
             with open(history_file) as f:

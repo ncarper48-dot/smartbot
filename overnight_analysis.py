@@ -19,17 +19,26 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import yfinance as yf
 from datetime import datetime, timedelta
-from textblob import TextBlob
 
-sys.path.insert(0, "/home/tradebot")
 from demo_pipeline import compute_indicators
 
-WATCHLIST_FILE = "/home/tradebot/overnight_watchlist.json"
-OVERNIGHT_LOG = "/home/tradebot/overnight_analysis.log"
+try:
+    from textblob import TextBlob  # type: ignore
+    _TEXTBLOB_AVAILABLE = True
+except Exception:
+    TextBlob = None
+    _TEXTBLOB_AVAILABLE = False
+
+
+SMARTBOT_HOME = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+
+WATCHLIST_FILE = str(SMARTBOT_HOME / "overnight_watchlist.json")
+OVERNIGHT_LOG = str(SMARTBOT_HOME / "overnight_analysis.log")
 
 # Global indices to check overnight direction
 GLOBAL_INDICES = {
@@ -98,6 +107,9 @@ def _log(msg: str):
 # ---------------------------------------------------------------------------
 def scan_ticker_news(symbol: str) -> dict:
     """Analyze recent news sentiment for a ticker via yfinance + TextBlob."""
+    if not _TEXTBLOB_AVAILABLE:
+        return {"symbol": symbol, "news_count": 0, "sentiment": 0.0, "headlines": [], "skipped": "textblob not installed"}
+
     try:
         tk = yf.Ticker(symbol)
         news = tk.news or []
