@@ -20,37 +20,37 @@ Your bot is in **continuous learning mode** for 30-60 days:
 
 ### Status Dashboard
 \`\`\`bash
-/home/tradebot/status.sh
+./status.sh
 \`\`\`
 
 ### Monitor Live
 \`\`\`bash
-tail -f /home/tradebot/auto_trader.log
+tail -f auto_trader.log
 \`\`\`
 
 ### Performance Stats
 \`\`\`bash
-python3 /home/tradebot/performance_tracker.py --stats
+python3 performance_tracker.py --stats
 \`\`\`
 
 ### Account Balance
 \`\`\`bash
-python3 /home/tradebot/bot.py --cash
+python3 bot.py --cash
 \`\`\`
 
 ### Recent Orders
 \`\`\`bash
-python3 /home/tradebot/bot.py --orders
+python3 bot.py --orders
 \`\`\`
 
 ### Manual Trade (Dry Run)
 \`\`\`bash
-python3 /home/tradebot/live_trader.py --dry-run --tickers AAPL_US_EQ
+python3 live_trader.py --dry-run --tickers AAPL_US_EQ
 \`\`\`
 
 ### Manual Trade (Live)
 \`\`\`bash
-python3 /home/tradebot/live_trader.py --tickers AAPL_US_EQ
+python3 live_trader.py --tickers AAPL_US_EQ
 \`\`\`
 
 ## 📈 Learning Timeline
@@ -106,8 +106,8 @@ The bot improves by:
 4. **24/7 Analysis:** Even off-hours, analyzes historical patterns
 
 ## 📞 Support
-Check status anytime: \`/home/tradebot/status.sh\`
-View live activity: \`tail -f /home/tradebot/auto_trader.log\`
+Check status anytime: \`./status.sh\`
+View live activity: \`tail -f auto_trader.log\`
 
 ---
 **Started:** January 5, 2026

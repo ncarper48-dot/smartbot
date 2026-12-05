@@ -11,21 +11,44 @@ import time
 import logging
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, time as dt_time
+from pathlib import Path
 import subprocess
 import sys
 import json
 
+# Resolve all paths relative to the repo (or SMARTBOT_HOME when set)
+SMARTBOT_HOME = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+SMARTBOT_VENV = Path(os.getenv("SMARTBOT_VENV") or (SMARTBOT_HOME / ".venv"))
+
+
+def _python_executable() -> str:
+    venv_python = SMARTBOT_VENV / "bin" / "python"
+    if venv_python.exists():
+        return str(venv_python)
+    return sys.executable
+
+
+PYTHON = _python_executable()
+
+
+def _build_env() -> dict:
+    env = os.environ.copy()
+    env.setdefault("SMARTBOT_HOME", str(SMARTBOT_HOME))
+    env.setdefault("SMARTBOT_DISABLE_TF", "1")
+    if (SMARTBOT_VENV / "bin").exists():
+        env["VIRTUAL_ENV"] = str(SMARTBOT_VENV)
+        env["PATH"] = f"{SMARTBOT_VENV / 'bin'}:{env.get('PATH', '')}"
+    return env
+
+
 # Setup logging with automatic rotation (max 5MB, keep 2 backups)
 _fmt = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
 _file_handler = RotatingFileHandler(
-    '/home/tradebot/auto_trader.log',
+    str(Path(os.getenv("SMARTBOT_LOG_FILE") or (SMARTBOT_HOME / "auto_trader.log"))),
     maxBytes=5 * 1024 * 1024,  # 5 MB
     backupCount=2,             # keeps auto_trader.log.1, .2
 )
 _file_handler.setFormatter(_fmt)
-_console_handler = logging.StreamHandler(sys.stdout)
-_console_handler.setFormatter(_fmt)
-
 logging.basicConfig(level=logging.INFO, handlers=[_file_handler])
 logger = logging.getLogger(__name__)
 
@@ -51,24 +74,20 @@ def run_overnight_analysis():
     """Run overnight intelligence engine (news, global markets, technicals)."""
     logger.info("🌙🔬 OVERNIGHT INTELLIGENCE ENGINE RUNNING...")
     try:
-        env = os.environ.copy()
-        env.setdefault("SMARTBOT_DISABLE_TF", "1")
-        env["VIRTUAL_ENV"] = "/home/tradebot/.venv"
-        env["PATH"] = f"/home/tradebot/.venv/bin:{env.get('PATH', '')}"
-        venv_site = "/home/tradebot/.venv/lib/python3.11/site-packages"
-        env["PYTHONPATH"] = f"{venv_site}:{env.get('PYTHONPATH', '')}".rstrip(":")
+        env = _build_env()
         result = subprocess.run(
-            [sys.executable, '/home/tradebot/overnight_analysis.py'],
+            [PYTHON, str(SMARTBOT_HOME / 'overnight_analysis.py')],
             capture_output=True,
             text=True,
             timeout=600,  # 10 min — lots of data to fetch
-            env=env
+            env=env,
+            cwd=str(SMARTBOT_HOME),
         )
         if result.returncode == 0:
             logger.info("✅ Overnight analysis complete — watchlist saved")
             # Log top picks
             try:
-                with open('/home/tradebot/overnight_watchlist.json') as f:
+                with open(SMARTBOT_HOME / 'overnight_watchlist.json') as f:
                     wl = json.load(f)
                 for entry in wl.get("watchlist", [])[:5]:
                     logger.info(f"   #{entry['rank']} {entry['symbol']} "
@@ -87,20 +106,15 @@ def run_eod_close():
     """End-of-day profit taking — lock in gains before market close."""
     logger.info("🔔 END-OF-DAY PROFIT TAKING — Locking in gains before close")
     try:
-        env = os.environ.copy()
-        env.setdefault("SMARTBOT_DISABLE_TF", "1")
-        env["VIRTUAL_ENV"] = "/home/tradebot/.venv"
-        env["PATH"] = f"/home/tradebot/.venv/bin:{env.get('PATH', '')}"
-        venv_site = "/home/tradebot/.venv/lib/python3.11/site-packages"
-        env["PYTHONPATH"] = f"{venv_site}:{env.get('PYTHONPATH', '')}"  
+        env = _build_env()
         result = subprocess.run(
-            [sys.executable, '-c',
+            [PYTHON, '-c',
              'from live_trader import end_of_day_close; end_of_day_close(dry_run=False)'],
             capture_output=True,
             text=True,
             timeout=120,
             env=env,
-            cwd='/home/tradebot'
+            cwd=str(SMARTBOT_HOME),
         )
         if result.returncode == 0:
             logger.info("✅ EOD profit taking complete")
@@ -120,25 +134,21 @@ def run_strategy():
     
     # Clean up phantom positions before trading
     try:
-        subprocess.run([sys.executable, '/home/tradebot/cleanup_positions.py'], 
+        subprocess.run([PYTHON, str(SMARTBOT_HOME / 'cleanup_positions.py')], 
                       capture_output=True, timeout=10)
     except Exception:
         pass  # Continue even if cleanup fails
     
     try:
         # Use live trader for real-time trading
-        env = os.environ.copy()
-        env.setdefault("SMARTBOT_DISABLE_TF", "1")
-        env["VIRTUAL_ENV"] = "/home/tradebot/.venv"
-        env["PATH"] = f"/home/tradebot/.venv/bin:{env.get('PATH', '')}"
-        venv_site = "/home/tradebot/.venv/lib/python3.11/site-packages"
-        env["PYTHONPATH"] = f"{venv_site}:{env.get('PYTHONPATH', '')}".rstrip(":")
+        env = _build_env()
         result = subprocess.run(
-            [sys.executable, '/home/tradebot/live_trader.py'],
+            [PYTHON, str(SMARTBOT_HOME / 'live_trader.py')],
             capture_output=True,
             text=True,
             timeout=600,
-            env=env
+            env=env,
+            cwd=str(SMARTBOT_HOME),
         )
         
         if result.returncode == 0:
@@ -233,14 +243,14 @@ def main():
                 # 09:35 ET report (after open)
                 if time_et.hour == 9 and time_et.minute >= 35:
                     if last_report_open != today:
-                        subprocess.run([sys.executable, '/home/tradebot/daily_report.py'],
+                        subprocess.run([PYTHON, str(SMARTBOT_HOME / 'daily_report.py')],
                                       capture_output=True, timeout=30)
                         last_report_open = today
 
                 # 16:10 ET report (after close)
                 if time_et.hour == 16 and time_et.minute >= 10:
                     if last_report_close != today:
-                        subprocess.run([sys.executable, '/home/tradebot/daily_report.py'],
+                        subprocess.run([PYTHON, str(SMARTBOT_HOME / 'daily_report.py')],
                                       capture_output=True, timeout=30)
                         last_report_close = today
             except Exception:

@@ -20,7 +20,12 @@ if os.getenv("TRADING212_SKIP_DOTENV", "").lower() not in ("1", "true", "yes"):
 # Read credentials from environment variables (preferred) or fall back to placeholders
 API_KEY = os.getenv("TRADING212_API_KEY", "your_api_key")
 API_SECRET = os.getenv("TRADING212_API_SECRET", "your_api_secret")
-BASE_URL = os.getenv("TRADING212_BASE_URL", "https://live.trading212.com/api/v0") # Use 'demo' instead of 'live' for testing
+# Prefer TRADING212_BASE_URL, but accept the older TRADING212_API_BASE_URL name too.
+BASE_URL = (
+    os.getenv("TRADING212_BASE_URL")
+    or os.getenv("TRADING212_API_BASE_URL")
+    or "https://live.trading212.com/api/v0"
+)  # Use 'demo' instead of 'live' for testing
 
 # Safety: maximum allowed order quantity per order (can be overridden via env)
 MAX_ORDER_QUANTITY = float(os.getenv("TRADING212_MAX_ORDER_QUANTITY", "100.0"))

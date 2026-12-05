@@ -26,8 +26,8 @@ If switching to live trading:
 ```bash
 # After resetting demo account balance:
 pkill -f auto_trader
-cd /home/tradebot && nohup python3 auto_trader.py &
-tail -f auto_trader.log
+cd /workspaces/smartbot && ./start_all.sh
+tail -f /workspaces/smartbot/auto_trader.log
 ```
 
 The bot WILL make money - it just needs tradeable capital!

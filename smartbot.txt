@@ -1,0 +1,64 @@
+SmartBot “Back Up + Unattended” Runbook (2026-12-05)
+
+This file is saved inside the repo so you can open it in VS Code.
+
+IMPORTANT SECURITY NOTE
+- Treat any Trading212 API key/secret you pasted into chat as compromised.
+- Rotate/revoke those credentials in Trading212 and generate new ones.
+- Do NOT paste secrets into chat.
+
+
+1) Configure live credentials (local edit only)
+
+Open:
+  /workspaces/smartbot/.env
+
+Set these (example values shown as placeholders):
+  TRADING212_API_KEY=YOUR_NEW_LIVE_KEY
+  TRADING212_API_SECRET=YOUR_NEW_LIVE_SECRET
+  TRADING212_BASE_URL=https://live.trading212.com/api/v0
+  TRADING212_MODE=live
+
+To run fully unattended:
+  TRADING212_AUTO_CONFIRM=1
+
+
+2) Sanity check your environment
+
+The bot is set up to run from this repo and prefer the local venv:
+  /workspaces/smartbot/.venv
+
+Verify Python + deps are present:
+  cd /workspaces/smartbot
+  ./.venv/bin/python --version
+
+
+3) Verify Trading212 connectivity (live)
+
+This confirms the API credentials work:
+  cd /workspaces/smartbot
+  ./.venv/bin/python bot.py --cash --mode live
+
+If this fails, fix your .env values (do not paste them into chat).
+
+
+4) Start SmartBot (unattended)
+
+Start all processes:
+  cd /workspaces/smartbot
+  ./start_all.sh
+
+Check status:
+  cd /workspaces/smartbot
+  ./status.sh
+
+Follow logs:
+  tail -f /workspaces/smartbot/auto_trader.log
+
+
+5) Market-hours note
+
+Today is Saturday, 2026-12-05.
+- The bot can run and scan now.
+- US equities trading resumes Monday, 2026-12-07 (9:30 AM ET).
+

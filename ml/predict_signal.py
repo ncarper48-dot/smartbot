@@ -1,9 +1,16 @@
 import pandas as pd
 import numpy as np
-import joblib
 import os
 
 def load_model(model_path="ml/signal_model.pkl"):
+    # Keep ML optional: SmartBot should still run without joblib / model files.
+    try:
+        import joblib  # type: ignore
+    except Exception as e:
+        raise ImportError(
+            "Optional dependency missing: joblib. Install it to enable ML signal prediction."
+        ) from e
+
     if not os.path.exists(model_path):
         raise FileNotFoundError(f"Model not found: {model_path}")
     return joblib.load(model_path)

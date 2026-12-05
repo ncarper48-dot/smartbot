@@ -5,6 +5,7 @@ Sends alerts via email and SMS gateway
 """
 import smtplib
 import os
+from pathlib import Path
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime
@@ -27,7 +28,8 @@ def send_notification(subject, message, priority="normal"):
     # For now, just log to file (requires Gmail app password to actually send)
     # User can set up later with: SMTP_USER and SMTP_PASSWORD in .env
     
-    log_file = "/home/tradebot/notifications.log"
+    smartbot_home = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+    log_file = str(smartbot_home / "notifications.log")
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     notification = f"""
@@ -54,7 +56,8 @@ MESSAGE:
     }
     
     try:
-        with open("/home/tradebot/last_notification.json", 'w') as f:
+        smartbot_home = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+        with open(smartbot_home / "last_notification.json", 'w') as f:
             json.dump(notif_data, f, indent=2)
     except:
         pass

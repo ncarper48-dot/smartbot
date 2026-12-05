@@ -18,6 +18,7 @@ import numpy as np
 from datetime import datetime, timedelta
 import time
 import os
+from pathlib import Path
 from bot import place_market_order, get_account_cash
 from demo_pipeline import compute_indicators
 from performance_tracker import log_trade
@@ -45,7 +46,8 @@ except ImportError as e:
 # ---------------------------------------------------------------------------
 #  OVERNIGHT WATCHLIST — load pre-computed edge scores from overnight engine
 # ---------------------------------------------------------------------------
-OVERNIGHT_WATCHLIST_FILE = "/home/tradebot/overnight_watchlist.json"
+SMARTBOT_HOME = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+OVERNIGHT_WATCHLIST_FILE = str(SMARTBOT_HOME / "overnight_watchlist.json")
 
 def load_overnight_watchlist() -> dict:
     """Load overnight_watchlist.json. Returns dict: symbol -> edge data."""
@@ -549,17 +551,21 @@ def check_intraday_profits(risk_mgr: AdvancedRiskManager,
 # ---------------------------------------------------------------------------
 def cancel_stale_orders():
     """Cancel any pending orders that are blocking capital."""
-    import requests, base64
+    # Keep this safe and optional: skip entirely in mock/dry-run scenarios.
+    if os.getenv("TRADING212_USE_MOCK", "").lower() in ("1", "true", "yes"):
+        return 0
+
+    import requests
     from dotenv import load_dotenv
+    from bot import BASE_URL, get_headers, list_orders
+
     load_dotenv()
     try:
-        key = os.getenv('TRADING212_API_KEY', '')
-        secret = os.getenv('TRADING212_API_SECRET', '')
-        base_url = os.getenv('TRADING212_BASE_URL', '')
-        cred = base64.b64encode(f'{key}:{secret}'.encode()).decode()
-        headers = {'Authorization': f'Basic {cred}', 'Content-Type': 'application/json'}
-        r = requests.get(f'{base_url}/equity/orders', headers=headers, timeout=10)
-        orders = r.json()
+        if not str(BASE_URL).startswith("http"):
+            return 0
+
+        headers = get_headers()
+        orders = list_orders()
         if not isinstance(orders, list) or len(orders) == 0:
             return 0
         cancelled = 0
@@ -568,7 +574,7 @@ def cancel_stale_orders():
             status = o.get('status', '')
             if oid and status in ('NEW', 'PENDING', ''):
                 try:
-                    requests.delete(f'{base_url}/equity/orders/{oid}', headers=headers, timeout=10)
+                    requests.delete(f'{BASE_URL}/equity/orders/{oid}', headers=headers, timeout=10)
                     print(f"   🗑️ Cancelled stale order: {o.get('ticker','?')} qty={o.get('quantity',0)}")
                     cancelled += 1
                 except Exception:

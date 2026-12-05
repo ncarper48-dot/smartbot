@@ -6,9 +6,12 @@ Run automatically before each trading session
 
 import json
 import os
+from pathlib import Path
+import os
 from datetime import datetime
 
-POSITIONS_FILE = '/home/tradebot/open_positions.json'
+SMARTBOT_HOME = Path(os.getenv("SMARTBOT_HOME") or Path(__file__).resolve().parent)
+POSITIONS_FILE = str(SMARTBOT_HOME / 'open_positions.json')
 
 def cleanup_positions():
     """Remove positions with 0 quantity or invalid status"""
